@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uavcombat"
+version = "0.2.0"
+description = "Thesis-oriented 2-D UAV close-combat simulation environment with PyTorch experiment hooks"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "UAVcombat thesis project"}]
+dependencies = []
+
+[project.optional-dependencies]
+torch = ["torch>=2.1"]
+dev = ["pytest>=8", "pyinstaller>=6"]
+
+[project.scripts]
+uavcombat = "uavcombat.webapp:main"
+
+[tool.setuptools.packages.find]
+include = ["uavcombat*"]
+
+[tool.setuptools.package-data]
+"uavcombat.static" = ["*.html", "*.svg"]

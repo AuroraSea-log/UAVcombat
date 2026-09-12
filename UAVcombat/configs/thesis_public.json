@@ -1,0 +1,27 @@
+{
+  "name": "UAVcombat-thesis-public",
+  "source": "Thesis Chapter 2 shared UAV environment",
+  "arena_width_m": 3000.0,
+  "arena_height_m": 3000.0,
+  "dt_s": 0.25,
+  "min_speed_mps": 30.0,
+  "max_speed_mps": 240.0,
+  "max_accel_mps2": 100.0,
+  "max_turn_rate_rad_s": 1.5707963267948966,
+  "attack_range_m": 450.0,
+  "attack_half_angle_deg": 28.0,
+  "lock_steps_required": 3,
+  "max_steps": 260,
+  "min_initial_separation_m": 480.0,
+  "alternating_training_rounds": 15,
+  "obstacle_bounce": true,
+  "obstacles": [
+    {"x": 1500.0, "y": 1480.0, "radius": 230.0},
+    {"x": 800.0, "y": 840.0, "radius": 170.0},
+    {"x": 2240.0, "y": 800.0, "radius": 180.0},
+    {"x": 880.0, "y": 2160.0, "radius": 160.0},
+    {"x": 2180.0, "y": 2120.0, "radius": 170.0}
+  ],
+  "chapter4": {"joint_state_dim": 33, "discrete_action_count": 9},
+  "note": "collision_distance_m and exact 33-D serialization are implementation choices because the thesis states their semantics but not a complete index-level serialization."
+}
