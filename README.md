@@ -1,8 +1,15 @@
 # UAVcombat
 
-二维无人机近距对抗仿真控制台，支持黑色网页界面、四旋翼无人机、攻击范围显示、轨迹显示、自定义障碍物数量和 PyTorch 策略加载。
+无人机近距对抗仿真平台，包含两个版本：
 
-## 快速启动
+- **`UAVcombat/`**：二维决策级对抗控制台，支持黑色网页界面、四旋翼无人机、攻击范围显示、轨迹显示、自定义障碍物数量和 PyTorch 策略加载。
+- **`UAVcombat3D/`**：三维决策级对抗演示沙盒（v3），默认空域 3000 × 3000 × 3000 m，球形障碍物、可旋转视角、离线浏览器演示，与硕士论文第 2 章的三维模型相对应。
+
+## 三维版本（UAVcombat3D）
+
+Windows 下双击 `UAVcombat3D/start_uavcombat3d.bat` 即可在浏览器中打开离线演示，无需 Python 或服务器；也可以直接打开 `UAVcombat3D/uavcombat3d/static/index.html`。详细参数、视角操作与 Python 实验接口见 [`UAVcombat3D/README.md`](UAVcombat3D/README.md)。
+
+## 二维版本快速启动
 
 在 Windows 上双击：
 

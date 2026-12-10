@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UAVcombat3D · 三维无人机对抗平台</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#05080d; --panel:#0a1018; --panel2:#0d1621; --line:#203044;
+  --text:#dce8f6; --muted:#7f93a9; --cyan:#21d4fd; --red:#ff4f69;
+  --green:#43e6a8; --amber:#f7c75f;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+body{overflow:hidden}
+.app{height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 360px}
+.stage{position:relative;min-width:0;background:
+  radial-gradient(circle at 50% 40%,#0d1725 0,#05080d 72%)}
+canvas{touch-action:none;display:block;width:100%;height:100%;cursor:grab}
+canvas.dragging{cursor:grabbing}
+.brand{position:absolute;left:18px;top:16px;pointer-events:none}
+.brand .title{font-weight:800;letter-spacing:.14em;font-size:15px}
+.brand .sub{font-size:11px;color:var(--muted);margin-top:4px}
+.legend{position:absolute;left:18px;bottom:18px;display:flex;gap:14px;
+  font-size:12px;color:var(--muted);pointer-events:none}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.dot.red{background:var(--red);box-shadow:0 0 9px var(--red)}
+.dot.blue{background:var(--cyan);box-shadow:0 0 9px var(--cyan)}
+.dot.obs{background:#8597aa}
+.camera-help{position:absolute;right:16px;bottom:16px;color:#60758d;
+  font-size:11px;pointer-events:none;text-align:right;line-height:1.55}
+.side{border-left:1px solid var(--line);background:rgba(8,13,20,.98);
+  overflow:auto;padding:14px}
+.card{border:1px solid var(--line);background:linear-gradient(180deg,#0c141e,#080e15);
+  border-radius:10px;padding:12px;margin-bottom:11px}
+.card h3{font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#8fa4ba;
+  margin:0 0 10px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.kpi{background:#080d14;border:1px solid #172536;border-radius:7px;padding:8px}
+.kpi .v{font-size:17px;font-variant-numeric:tabular-nums;font-weight:700}
+.kpi .l{font-size:10px;color:var(--muted);margin-top:2px}
+.row{display:flex;gap:7px;align-items:center}
+button{appearance:none;border:1px solid #29415b;background:#101b29;color:#dce8f6;
+  border-radius:7px;padding:8px 10px;font-weight:650;cursor:pointer}
+button:hover{border-color:#4b6f96;background:#142235}
+button.primary{background:#12324a;border-color:#226f9b;color:#bfeeff}
+button.danger{border-color:#633240;color:#ffc6cf}
+button.active{border-color:#49a3cf;box-shadow:0 0 0 1px #49a3cf inset}
+.controls button{flex:1}
+.status{display:flex;align-items:center;gap:8px;font-size:12px}
+.pulse{width:8px;height:8px;border-radius:50%;background:#64788d}
+.pulse.run{background:var(--green);box-shadow:0 0 10px var(--green)}
+.pulse.done{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.lockbar{height:7px;background:#101927;border-radius:5px;overflow:hidden;margin-top:6px}
+.lockbar > i{display:block;height:100%;width:0;transition:width .12s}
+.lockbar.red > i{background:var(--red)}
+.lockbar.blue > i{background:var(--cyan)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.small{font-size:11px;color:var(--muted)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{display:block;font-size:10px;color:#8499af;letter-spacing:.03em}
+input[type=number],input[type=text]{
+  width:100%;margin-top:4px;background:#070c12;color:var(--text);border:1px solid #213247;
+  border-radius:6px;padding:7px 8px;outline:none;font-variant-numeric:tabular-nums}
+input:focus{border-color:#3f83ad}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}
+.check{display:flex;gap:7px;align-items:center;background:#080d14;border:1px solid #172536;
+  padding:7px;border-radius:6px;font-size:11px;color:#9cb0c5}
+.check input{accent-color:#2da4d8}
+.sep{height:1px;background:#172536;margin:10px 0}
+.rate button{padding:6px 8px;font-size:11px}
+.uavline{font-size:11px;line-height:1.65;font-variant-numeric:tabular-nums}
+.redtxt{color:#ff8597}.bluetxt{color:#75e7ff}
+.badge{display:inline-block;border:1px solid #2b4058;border-radius:999px;padding:2px 7px;
+  font-size:10px;color:#a9bad0;margin-left:5px}
+.note{font-size:10px;line-height:1.55;color:#6e8297}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:absolute;right:0;top:0;bottom:0;width:min(360px,88vw);z-index:5;
+    background:rgba(8,13,20,.94)}
+}
+
+/* v3 visual system */
+:root{--bg:#071119;--panel:#0e1b25;--line:#263945;--muted:#8ba2b1;--cyan:#7cd4e7}
+.app{grid-template-columns:minmax(0,1fr) 390px}
+.stage{background:radial-gradient(ellipse at 48% 45%,#182d3b 0,#0b1924 48%,#071119 90%)}
+.brand{left:32px;top:27px}.eyebrow{font-size:9px;letter-spacing:.2em;color:#74a8b8;margin-bottom:10px}
+.brand .title{font-size:23px;letter-spacing:.035em;font-weight:800}.brand .title span{font-weight:300;color:#9bb9c7}.brand small{font-size:11px;color:#87daca;border:1px solid #35594f;border-radius:5px;padding:3px 5px;margin-left:7px}.brand .sub{margin-top:8px;color:#92a9b8}
+.scene-heading{position:absolute;top:138px;left:32px;font-size:13px;line-height:1.8}.scene-heading b{font-weight:500}.scene-heading div{color:#7895a7;font-size:11px;padding-left:16px}.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#91dac0;margin-right:10px}
+.view-tools{position:absolute;left:32px;bottom:66px;display:flex;gap:7px}.view-tools button{font-size:11px;background:#112330dd;border-color:#345064;color:#adcbd7}
+.legend{left:32px;bottom:30px;font-size:11px}.camera-help{right:24px;bottom:25px;color:#8ba4b5}
+.side{padding:20px 18px;background:#0c1720;border-left:1px solid #2b414f;scrollbar-width:thin;scrollbar-color:#38505e #0c1720}
+.card{padding:15px;border-radius:13px;background:linear-gradient(145deg,#14232e,#101d27);border-color:#283b47;margin-bottom:13px;box-shadow:0 8px 20px #020b121a}
+.card h3{font-size:10px;color:#96b1bf;letter-spacing:.12em;font-weight:600}.kpi{background:#0c1a24;border-color:#213641;padding:11px}.kpi .v{font-size:21px;font-weight:500;letter-spacing:-.03em}.kpi .l{font-size:11px;color:#8aa7b7}
+button{transition:background .15s,border-color .15s;min-height:34px;font-size:11px}button.primary{background:#a9dfd2;color:#0c2e2c;border-color:#a9dfd2}button.primary:hover{background:#c9f2e5}
+input[type=number],input[type=text]{padding:9px;background:#091721;border-color:#2b424e;border-radius:6px;font-size:12px}label{font-size:11px;color:#a0b7c5}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #93d6cf;outline-offset:2px}
+details{border-top:1px solid #2a3d49;padding:12px 0}summary{cursor:pointer;font-size:12px;color:#b4cbd6;padding-bottom:10px}.form-grid{gap:12px 10px}.check{margin-top:3px;padding:7px;font-size:11px;flex-direction:row-reverse;justify-content:space-between}.check input{margin:0}
+.preset-row{display:flex;gap:6px;margin-bottom:13px}.preset-row button{flex:1;background:#172c39;border-color:#304b59;color:#aacbd5}.apply-dock{display:flex;gap:8px;margin-top:8px}.apply-dock .primary{flex:1}.note{font-size:11px;line-height:1.65}.uavline{font-size:10px;line-height:1.9}.badge{font-size:9px}
+#fpsRange{width:55%;vertical-align:middle;accent-color:#a9dfd2}.parameters h3{display:flex;align-items:center;justify-content:space-between}
+@media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr) 345px}.brand{left:20px}.scene-heading{left:20px}.camera-help{display:none}}
+@media(max-width:720px){body{overflow:auto}.app{height:auto;display:block}.stage{height:65vh;min-height:430px}.side{position:static;width:auto;overflow:visible;padding:14px}.brand{top:20px}.scene-heading{top:115px}.view-tools{left:20px}.legend{left:20px}.card{margin-bottom:12px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage">
+    <canvas id="scene"></canvas>
+    <div class="brand">
+      <div class="eyebrow">SPATIAL SIMULATION / 03</div><div class="title">UAV<span>COMBAT</span> <small>3D</small></div>
+      <div class="sub">三维无人机对抗 · 可复现场景沙盒</div>
+    </div>
+    <div class="scene-heading"><span class="live-dot"></span><b id="sceneName">默认三维场景</b><div id="arenaMeta"></div></div><div class="view-tools"><button id="viewBtn">↗ 等轴视角</button><button id="topView">⊙ 俯视</button><button id="frontView">▣ 正视</button></div>
+    <div class="legend">
+      <span><i class="dot red"></i>红方</span>
+      <span><i class="dot blue"></i>蓝方</span>
+      <span><i class="dot obs"></i>球形障碍物</span>
+    </div>
+    <div class="camera-help">拖拽：旋转视角<br>滚轮：缩放<br>空格：运行/暂停 · R：复位 · N：新场景</div>
+  </main>
+
+  <aside class="side">
+    <section class="card">
+      <h3>01 / 实时态势</h3>
+      <div class="status"><i class="pulse" id="pulse"></i><b id="statusText">连接中…</b>
+        <span class="badge" id="rateBadge">2×</span></div>
+      <div class="kpis" style="margin-top:10px">
+        <div class="kpi"><div class="v" id="simTime">0.00 s</div><div class="l">仿真时间</div></div>
+        <div class="kpi"><div class="v" id="distance">— m</div><div class="l">两机间距</div></div>
+        <div class="kpi"><div class="v" id="step">0</div><div class="l">决策步数</div></div>
+        <div class="kpi"><div class="v" id="los">CLEAR</div><div class="l">视线状态</div></div>
+      </div>
+      <div class="sep"></div>
+      <div class="duo">
+        <div>
+          <div class="small redtxt">RED LOCK <span id="redLockTxt">0 / 3</span></div>
+          <div class="lockbar red"><i id="redLock"></i></div>
+        </div>
+        <div>
+          <div class="small bluetxt">BLUE LOCK <span id="blueLockTxt">0 / 3</span></div>
+          <div class="lockbar blue"><i id="blueLock"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls">
+      <h3>02 / 仿真控制</h3>
+      <div class="row">
+        <button class="primary" id="playBtn">▶ 运行</button>
+        <button id="stepBtn">单步</button>
+        <button id="resetBtn">复位</button>
+        <button id="newBtn">新场景</button>
+      </div>
+      <div class="row rate" style="margin-top:8px">
+        <span class="small" style="min-width:48px">仿真速度</span>
+        <button data-rate=".5">0.5×</button>
+        <button data-rate="1">1×</button>
+        <button data-rate="2" class="active">2×</button>
+        <button data-rate="4">4×</button>
+      </div>
+      <div style="margin-top:10px">
+        <span class="small">渲染 FPS</span>
+        <input id="fpsRange" type="range" min="10" max="240" value="60" step="10">
+        <span id="fpsValue" class="small">60</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>遥测 / TELEMETRY</h3>
+      <div class="uavline redtxt" id="redState">Red —</div>
+      <div class="uavline bluetxt" id="blueState">Blue —</div>
+      <div class="small" style="margin-top:6px" id="actions">动作：—</div>
+    </section>
+
+    <section class="card parameters">
+      <h3>03 / 场景参数 <span id="draftBadge" class="badge">已应用</span></h3>
+      <div class="preset-row"><button data-preset="default">默认</button><button data-preset="clear">无障碍</button><button data-preset="dense">密集球体</button></div>
+      <div id="parameterFields"></div>
+      <div class="apply-dock"><button class="primary" id="applyBtn">应用参数 · 重建场景</button><button id="discardBtn">撤销修改</button></div>
+      <p id="formMessage" class="note" role="status" aria-live="polite">修改后点击应用，参数在应用前保留。</p>
+      <div class="row"><button id="exportBtn">导出参数</button><button id="importBtn">导入参数</button><input type="file" id="importFile" accept=".json" hidden></div>
+    </section>
+  </aside>
+</div>
+
+<script src="params.js"></script>
+<script src="engine.js"></script>
+<script>
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+const offline = location.protocol === 'file:';
+const localEngine = offline ? new LocalSimulation() : null;
+let S = null, firstConfigLoad = true, formDirty = false;
+const fieldRoot=document.getElementById('parameterFields');
+for(const group of [...new Set(Object.values(PARAM_SCHEMA).map(x=>x.group))]){
+ const details=document.createElement('details');details.open=['场景与区域','球形障碍物'].includes(group);
+ const summary=document.createElement('summary');summary.textContent=group;details.append(summary);
+ const grid=document.createElement('div');grid.className='form-grid';details.append(grid);
+ for(const [key,spec] of Object.entries(PARAM_SCHEMA).filter(([,s])=>s.group===group)){
+  const label=document.createElement('label'),input=document.createElement('input');label.textContent=spec.label;input.id=key;
+  input.type=spec.type==='boolean'?'checkbox':spec.type==='string'?'text':'number';
+  if(input.type==='number'){input.min=spec.min;input.max=spec.max;input.step=spec.type==='integer'?'1':'any';input.required=true}
+  if(input.type==='text')input.maxLength=100;
+  if(input.type==='checkbox')label.className='check';
+  label.append(input);grid.append(label);
+ }
+ fieldRoot.append(details);
+}
+function message(text,error=false){const el=document.getElementById('formMessage');el.textContent=text;el.style.color=error?'#ff9bac':'#91b3c4'}
+function markDirty(){formDirty=true;document.getElementById('draftBadge').textContent='待应用';message('修改尚未应用；当前场景继续使用已应用参数。')}
+fieldRoot.addEventListener('input',markDirty);
+
+let dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+
+const cam = {yaw: -2.35, pitch: 0.55, distance: 6200, target:[1500,1500,1400]};
+function resetCamera(){
+  if(S){
+    const c=S.config;
+    cam.target=[c.arena_x_m/2,c.arena_y_m/2,c.arena_z_m/2];
+    cam.distance=Math.max(c.arena_x_m,c.arena_y_m,c.arena_z_m)*2.5;
+  } else { cam.target=[1500,1500,1500]; cam.distance=6200; }
+  cam.yaw=-2.35; cam.pitch=0.55;
+}
+function resize(){
+  const r=canvas.getBoundingClientRect();
+  canvas.width=Math.max(1,Math.floor(r.width*dpr));
+  canvas.height=Math.max(1,Math.floor(r.height*dpr));
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize',resize); resize();
+
+function Vadd(a,b){return[a[0]+b[0],a[1]+b[1],a[2]+b[2]]}
+function Vsub(a,b){return[a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
+function Vmul(a,s){return[a[0]*s,a[1]*s,a[2]*s]}
+function Vdot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+function Vcross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function Vnorm(a){return Math.hypot(a[0],a[1],a[2])}
+function Vunit(a){const n=Vnorm(a)||1;return[a[0]/n,a[1]/n,a[2]/n]}
+
+function cameraBasis(){
+  const cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+  const pos=[
+    cam.target[0]+cam.distance*cp*Math.cos(cam.yaw),
+    cam.target[1]+cam.distance*cp*Math.sin(cam.yaw),
+    cam.target[2]+cam.distance*sp
+  ];
+  const f=Vunit(Vsub(cam.target,pos));
+  let r=Vunit(Vcross(f,[0,0,1]));
+  if(Vnorm(r)<1e-5) r=[1,0,0];
+  const u=Vunit(Vcross(r,f));
+  return{pos,f,r,u};
+}
+function project(p){
+  const b=cameraBasis(), q=Vsub(p,b.pos);
+  const z=Vdot(q,b.f);
+  if(z<10) return null;
+  const box=canvas.getBoundingClientRect(), f=Math.min(box.width,box.height)*0.92;
+  const scale=f/z;
+  return{x:box.width/2+Vdot(q,b.r)*scale,y:box.height/2-Vdot(q,b.u)*scale,z,scale};
+}
+function line3(a,b,stroke='#36506b',width=1,alpha=1,dash=[]){
+  const A=project(a), B=project(b); if(!A||!B)return;
+  ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=stroke;ctx.lineWidth=width;
+  ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();ctx.restore();
+}
+function polyline3(points,stroke,width=1,alpha=1){
+  let started=false;ctx.save();ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.beginPath();
+  for(const p of points){const q=project(p);if(!q){started=false;continue}
+    if(!started){ctx.moveTo(q.x,q.y);started=true}else ctx.lineTo(q.x,q.y)}
+  ctx.stroke();ctx.restore();
+}
+function drawGrid(c){
+  const step=Math.max(250,Math.round(Math.max(c.arena_x_m,c.arena_y_m)/6/50)*50);
+  for(let x=0;x<=c.arena_x_m+1;x+=step) line3([x,0,0],[x,c.arena_y_m,0],'#3f677b',1,.4);
+  for(let y=0;y<=c.arena_y_m+1;y+=step) line3([0,y,0],[c.arena_x_m,y,0],'#3f677b',1,.4);
+}
+function drawBox(c){
+  const X=c.arena_x_m,Y=c.arena_y_m,Z=c.arena_z_m;
+  const P=[[0,0,0],[X,0,0],[X,Y,0],[0,Y,0],[0,0,Z],[X,0,Z],[X,Y,Z],[0,Y,Z]];
+  const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  for(const face of [[0,1,2,3],[0,3,7,4],[3,2,6,7]]){
+    const q=face.map(i=>project(P[i]));if(q.some(x=>!x))continue;
+    ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle='rgba(80,160,195,.035)';ctx.fill();
+  }
+  for(const [a,b] of E){line3(P[a],P[b],'#58b5cf',6,.07);line3(P[a],P[b],'#79bed0',1.7,.8)}
+  for(const p of P){const q=project(p);if(!q)continue;ctx.fillStyle='#b4e7ed';ctx.beginPath();ctx.arc(q.x,q.y,2.6,0,Math.PI*2);ctx.fill()}
+  for(const [p,label,color] of [[[X/2,0,0],`X / ${X} m`,'#ffabac'],[[0,Y/2,0],`Y / ${Y} m`,'#91e7ca'],[[0,0,Z/2],`Z / ${Z} m`,'#8dcbff']]){
+   const q=project(p);if(!q)continue;ctx.font='11px system-ui';ctx.fillStyle='#08151f';ctx.fillRect(q.x+8,q.y-16,ctx.measureText(label).width+12,21);ctx.fillStyle=color;ctx.fillText(label,q.x+14,q.y-2);
+  }
+}
+function drawSphere(o){
+  const p=project([o.x,o.y,o.z]); if(!p)return;
+  const b=cameraBasis();
+  const edge=project([o.x+b.r[0]*o.radius,o.y+b.r[1]*o.radius,o.z+b.r[2]*o.radius]);
+  if(!edge)return; const r=Math.max(1,Math.hypot(edge.x-p.x,edge.y-p.y));
+  const grad=ctx.createRadialGradient(p.x-r*.25,p.y-r*.3,r*.08,p.x,p.y,r);
+  grad.addColorStop(0,'rgba(184,217,228,.65)');grad.addColorStop(.7,'rgba(90,136,153,.30)');grad.addColorStop(1,'rgba(55,73,94,.08)');
+  ctx.save();ctx.fillStyle=grad;ctx.strokeStyle='rgba(145,171,197,.48)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.35,0,0,Math.PI*2);ctx.globalAlpha=.35;ctx.stroke();ctx.restore();
+}
+function forward(u){const cp=Math.cos(u.pitch);return[cp*Math.cos(u.yaw),cp*Math.sin(u.yaw),Math.sin(u.pitch)]}
+function drawCone(u,color,range,halfDeg){
+  const apex=[u.x,u.y,u.z], f=Vunit(forward(u));
+  let e1=Vunit(Vcross(f,[0,0,1]));if(Vnorm(e1)<1e-5)e1=[1,0,0];
+  const e2=Vunit(Vcross(e1,f)), a=halfDeg*Math.PI/180;
+  const ring=[];
+  for(let i=0;i<=16;i++){const t=i/16*Math.PI*2;
+    const lateral=Vadd(Vmul(e1,Math.cos(t)),Vmul(e2,Math.sin(t)));
+    const dir=Vunit(Vadd(Vmul(f,Math.cos(a)),Vmul(lateral,Math.sin(a))));
+    ring.push(Vadd(apex,Vmul(dir,range)));
+  }
+  polyline3(ring,color,1,.25);
+  for(let i=0;i<16;i+=4) line3(apex,ring[i],color,1,.22);
+}
+function drawUAV(u,color,label){
+  const p=project([u.x,u.y,u.z]);if(!p)return;
+  const f=forward(u), q=project([u.x+f[0]*220,u.y+f[1]*220,u.z+f[2]*220]);
+  ctx.save();
+  ctx.shadowBlur=16;ctx.shadowColor=color;ctx.fillStyle=color;ctx.strokeStyle=color;
+  ctx.beginPath();ctx.arc(p.x,p.y,5.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  if(q){ctx.globalAlpha=.9;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+    const ang=Math.atan2(q.y-p.y,q.x-p.x);
+    ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x-8*Math.cos(ang-.45),q.y-8*Math.sin(ang-.45));
+    ctx.lineTo(q.x-8*Math.cos(ang+.45),q.y-8*Math.sin(ang+.45));ctx.closePath();ctx.fill();}
+  ctx.globalAlpha=1;ctx.font='600 11px system-ui';ctx.fillText(label,p.x+9,p.y-9);ctx.restore();
+}
+function depthOfObstacle(o){const b=cameraBasis();return Vdot(Vsub([o.x,o.y,o.z],b.pos),b.f)}
+
+let lastFrame=0,lastTick=0;
+function render(now){
+  requestAnimationFrame(render);
+  if(offline){if(lastTick)localEngine.tick(Math.min((now-lastTick)/1000,.25));lastTick=now;S=localEngine.snapshot()}
+  if(now-lastFrame<1000/(S?.runtime.target_fps||60))return;lastFrame=now;
+  const box=canvas.getBoundingClientRect();
+  ctx.clearRect(0,0,box.width,box.height);
+  if(!S)return;
+  drawGrid(S.config); drawBox(S.config);
+  polyline3(S.red_trail,'#ff4f69',1.5,.6);
+  polyline3(S.blue_trail,'#21d4fd',1.5,.6);
+  [...S.obstacles].sort((a,b)=>depthOfObstacle(b)-depthOfObstacle(a)).forEach(drawSphere);
+  drawCone(S.red,'#ff4f69',S.config.attack_range_m,S.config.attack_half_angle_deg);
+  drawCone(S.blue,'#21d4fd',S.config.attack_range_m,S.config.attack_half_angle_deg);
+  drawUAV(S.red,'#ff4f69','RED');
+  drawUAV(S.blue,'#21d4fd','BLUE');
+}
+requestAnimationFrame(render);
+
+let dragging=false,lastX=0,lastY=0;
+canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId);canvas.classList.add('dragging')});
+canvas.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+  cam.yaw-=dx*.006;cam.pitch=Math.max(-1.25,Math.min(1.25,cam.pitch+dy*.005));});
+canvas.addEventListener('pointercancel',()=>{dragging=false;canvas.classList.remove('dragging')});
+canvas.addEventListener('pointerup',()=>{dragging=false;canvas.classList.remove('dragging')});
+canvas.addEventListener('wheel',e=>{e.preventDefault();cam.distance*=Math.exp(e.deltaY*.001);const size=S?Math.max(S.config.arena_x_m,S.config.arena_y_m,S.config.arena_z_m):3000;cam.distance=Math.max(size*.65,Math.min(size*6,cam.distance));},{passive:false});
+
+async function api(path,body=null){
+  if(offline)return localEngine.request(path,body);
+  const opt=body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{};
+  const r=await fetch(path,opt);if(!r.ok)throw new Error(await r.text());return r.json();
+}
+async function control(action,value){
+  try{S=await api('/api/control',{action,value});if(action==='new_scene'&&!formDirty)fillForm(S.config);updateUI();}catch(e){message(e.message,true)}
+}
+document.getElementById('playBtn').onclick=()=>control(S?.runtime?.running?'pause':'play');
+document.getElementById('stepBtn').onclick=()=>control('step');
+document.getElementById('resetBtn').onclick=()=>control('reset');
+document.getElementById('newBtn').onclick=()=>control('new_scene');
+document.getElementById('viewBtn').onclick=resetCamera;
+document.getElementById('topView').onclick=()=>{resetCamera();cam.pitch=1.55;cam.yaw=-Math.PI/2};
+document.getElementById('frontView').onclick=()=>{resetCamera();cam.pitch=.01;cam.yaw=-Math.PI/2};
+document.getElementById('fpsRange').oninput=e=>{
+ document.getElementById('fpsValue').textContent=e.target.value;
+ control('fps', Number(e.target.value));
+};
+document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=async()=>{
+  const v=parseFloat(b.dataset.rate);await control('speed',v);
+  document.querySelectorAll('[data-rate]').forEach(x=>x.classList.toggle('active',x===b));
+});
+document.getElementById('applyBtn').onclick=async()=>{
+ const obj={};
+ try{
+  for(const [key,spec] of Object.entries(PARAM_SCHEMA)){
+   const el=document.getElementById(key);
+   if(!el.reportValidity())throw Error(spec.label+'：请检查输入');
+   obj[key]=spec.type==='boolean'?el.checked:spec.type==='string'?el.value:Number(el.value);
+  }
+  validateConfig(obj);
+  S=await api('/api/config',obj);fillForm(S.config);resetCamera();updateUI();message('参数已应用，场景已重新生成。');
+ }catch(e){message(e.message,true)}
+};
+document.getElementById('discardBtn').onclick=()=>{fillForm(S.config);message('已恢复当前场景参数。')};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+ const c={...DEFAULT_CONFIG};if(b.dataset.preset==='clear')c.obstacle_count=0;
+ if(b.dataset.preset==='dense')Object.assign(c,{obstacle_count:18,obstacle_radius_min_m:90,obstacle_radius_max_m:160});
+ fillForm(c);markDirty();
+});
+document.getElementById('exportBtn').onclick=()=>{
+ const blob=new Blob([JSON.stringify(S.config,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='uav-scene.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('已导出当前已应用的参数。');
+};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>65536)throw Error('参数文件过大');const c=validateConfig(JSON.parse(await file.text()));fillForm(c);markDirty();message('参数已读入，点击应用以重建场景。')}catch(err){message(err.message,true)}finally{e.target.value=''}};
+window.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select,button'))return;
+  if(e.code==='Space'){e.preventDefault();control(S?.runtime?.running?'pause':'play')}
+  if(e.key==='r'||e.key==='R')control('reset');
+  if(e.key==='n'||e.key==='N')control('new_scene');
+});
+
+function f1(x){return Number(x).toFixed(1)}
+function fillForm(c){
+ for(const [key,spec] of Object.entries(PARAM_SCHEMA)){const el=document.getElementById(key);if(spec.type==='boolean')el.checked=c[key];else el.value=c[key]}
+ formDirty=false;document.getElementById('draftBadge').textContent='已应用';
+}
+function updateUI(){
+  if(!S)return;const i=S.info,c=S.config;
+  const running=S.runtime.running;
+  const pulse=document.getElementById('pulse');
+  pulse.className='pulse '+(i.done?'done':running?'run':'');
+  document.getElementById('statusText').textContent=i.done?`结束 · ${i.winner||'draw'} · ${i.reason}`:(running?'运行中':'已暂停');
+  document.getElementById('rateBadge').textContent=`${S.runtime.playback_rate}× / ${S.runtime.target_fps||60}FPS`;
+  document.getElementById('simTime').textContent=`${i.sim_time_s.toFixed(2)} s`;
+  document.getElementById('distance').textContent=`${f1(i.distance_m)} m`;
+  document.getElementById('step').textContent=`${i.step} / ${c.max_steps}`;
+  const los=document.getElementById('los');los.textContent=i.los_blocked?'BLOCKED':'CLEAR';los.style.color=i.los_blocked?'#f7c75f':'#43e6a8';
+  const req=Math.max(1,c.lock_steps_required);
+  document.getElementById('redLock').style.width=`${Math.min(100,100*i.red_lock/req)}%`;
+  document.getElementById('blueLock').style.width=`${Math.min(100,100*i.blue_lock/req)}%`;
+  document.getElementById('redLockTxt').textContent=`${i.red_lock} / ${req}`;
+  document.getElementById('blueLockTxt').textContent=`${i.blue_lock} / ${req}`;
+  document.getElementById('redState').textContent=`RED  P(${f1(S.red.x)}, ${f1(S.red.y)}, ${f1(S.red.z)})  V=${f1(S.red.speed)} m/s  yaw=${f1(S.red.yaw*180/Math.PI)}°  pitch=${f1(S.red.pitch*180/Math.PI)}°`;
+  document.getElementById('blueState').textContent=`BLUE P(${f1(S.blue.x)}, ${f1(S.blue.y)}, ${f1(S.blue.z)})  V=${f1(S.blue.speed)} m/s  yaw=${f1(S.blue.yaw*180/Math.PI)}°  pitch=${f1(S.blue.pitch*180/Math.PI)}°`;
+  document.getElementById('actions').textContent=`动作：Red ${i.red_action_name} · Blue ${i.blue_action_name}`;
+  document.getElementById('playBtn').textContent=running?'❚❚ 暂停':'▶ 运行';
+  if(firstConfigLoad){fillForm(c);resetCamera();firstConfigLoad=false}
+  document.getElementById("sceneName").textContent=c.seed_name;
+  document.getElementById("arenaMeta").textContent=`${c.arena_x_m} × ${c.arena_y_m} × ${c.arena_z_m} m · ${S.obstacles.length} 个球体`;
+}
+async function poll(){
+  try{S=await api('/api/state');updateUI()}catch(e){document.getElementById('statusText').textContent='连接失败';message(e.message,true)}
+  setTimeout(poll,100);
+}
+poll();
+</script>
+</body>
+</html>
